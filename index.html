@@ -254,7 +254,9 @@ function gambar(t){
   const fw=spriteRaja.naturalWidth/24,fh=spriteRaja.naturalHeight;
   const frame=Math.floor(t/45)%24;
   const dw=190,dh=dw*fh/fw;
-  ctx.save();ctx.translate(x,TANAH+8);ctx.scale(arah,1);
+  const fase=t/45*Math.PI/12;
+  ctx.save();ctx.translate(x,TANAH+8+Math.sin(fase*2)*4);
+  ctx.rotate(Math.sin(fase*2+0.7)*0.035);ctx.scale(arah,1+Math.sin(fase*2)*0.015);
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(spriteRaja,frame*fw,0,fw,fh,-dw/2,-dh,dw,dh);
   ctx.restore();
