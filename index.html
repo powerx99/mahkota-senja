@@ -244,23 +244,10 @@ function gambar(t){
  ctx.fillRect(0,TANAH,W,26);
  ctx.fillStyle=malam?'#4b2a63':senja?'#d18a45':'#d8c49a';
  ctx.fillRect(0,TANAH,W,6);
- // air
- const airY=TANAH+26;
- const gradAir=ctx.createLinearGradient(0,airY,0,H);
- if(malam){gradAir.addColorStop(0,'#2a1e4a');gradAir.addColorStop(1,'#111522');}
- else if(senja){gradAir.addColorStop(0,'#a63d2f');gradAir.addColorStop(1,'#5a2e2a');}
- else{gradAir.addColorStop(0,'#35b8b2');gradAir.addColorStop(1,'#1e7a7d');}
- ctx.fillStyle=gradAir;ctx.fillRect(0,airY,W,H-airY);
- ctx.fillStyle=malam?'rgba(232,236,255,0.35)':senja?'rgba(242,155,74,0.55)':'rgba(255,243,196,0.5)';
- for(let i=0;i<26;i++){
-  const y=airY+4+i*2.2,w=14+((i*37)%46);
-  ctx.fillRect(mx-w/2+Math.sin(t/300+i)*7,y,w,2);
- }
- ctx.fillStyle='rgba(255,255,255,0.35)';
- for(let i=0;i<70;i++){
-  const x=((i*173+t/14)%W),y=airY+3+((i*41)%(H-airY-8));
-  ctx.fillRect(x,y,3,1.6);
- }
+ ctx.fillStyle=malam?'#241a38':senja?'#6a4455':'#7a9a52';
+ ctx.fillRect(0,TANAH+26,W,H-TANAH-26);
+ ctx.fillStyle=malam?'#33254d':senja?'#8a5a43':'#8aa85e';
+ for(let x=0;x<W;x+=34)ctx.fillRect(x+((x*17)%13),TANAH+34+((x*29)%40),16,4);
  // raja dan kuda
  const x=raja.x-kamera,arah=raja.arah||1;
  ctx.save();ctx.translate(x,0);ctx.scale(arah,1);
