@@ -248,25 +248,19 @@ function gambar(t){
  ctx.fillRect(0,TANAH+26,W,H-TANAH-26);
  ctx.fillStyle=malam?'#33254d':senja?'#8a5a43':'#8aa85e';
  for(let x=0;x<W;x+=34)ctx.fillRect(x+((x*17)%13),TANAH+34+((x*29)%40),16,4);
- // raja dan kuda
+ // raja dan kuda: sprite pixel animasi lari 8 frame
  const x=raja.x-kamera,arah=raja.arah||1;
- ctx.save();ctx.translate(x,0);ctx.scale(arah,1);
- const langkah=Math.sin(t/90)*4;
- ctx.fillStyle='#e8e2d4';
- ctx.fillRect(-30,TANAH-46,60,22);
- ctx.fillRect(18,TANAH-72,18,34);
- ctx.fillRect(30,TANAH-78,22,14);
- ctx.fillRect(-34,TANAH-52,8,30);
- ctx.fillRect(-24,TANAH-26+langkah,8,26-langkah);
- ctx.fillRect(14,TANAH-26-langkah,8,26+langkah);
- ctx.fillStyle='#8a6a4a';ctx.fillRect(14,TANAH-76,10,30);
- ctx.fillStyle='#5b2a86';ctx.fillRect(-9,TANAH-96,18,42);
- ctx.fillStyle='#f2c894';ctx.fillRect(-7,TANAH-114,14,18);
- ctx.fillStyle='#ffd166';
- ctx.fillRect(-9,TANAH-126,18,10);
- ctx.fillRect(-9,TANAH-134,5,8);ctx.fillRect(-2,TANAH-136,5,10);ctx.fillRect(4,TANAH-134,5,8);
- ctx.restore();
+ if(spriteRaja.complete&&spriteRaja.naturalWidth){
+  const fw=spriteRaja.naturalWidth/8,fh=spriteRaja.naturalHeight;
+  const frame=Math.floor(t/110)%8;
+  const dw=190,dh=dw*fh/fw;
+  ctx.save();ctx.translate(x,TANAH+8);ctx.scale(arah,1);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(spriteRaja,frame*fw,0,fw,fh,-dw/2,-dh,dw,dh);
+  ctx.restore();
+ }
 }
+const spriteRaja=new Image();spriteRaja.src='raja-kuda-lari.png';
 mulai();
 requestAnimationFrame(loop);
 </script>
