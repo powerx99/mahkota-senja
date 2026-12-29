@@ -251,8 +251,8 @@ function gambar(t){
  // raja dan kuda: sprite pixel animasi lari 8 frame
  const x=raja.x-kamera,arah=raja.arah||1;
  if(spriteRaja.complete&&spriteRaja.naturalWidth){
-  const fw=spriteRaja.naturalWidth/8,fh=spriteRaja.naturalHeight;
-  const frame=Math.floor(t/110)%8;
+  const fw=spriteRaja.naturalWidth/24,fh=spriteRaja.naturalHeight;
+  const frame=Math.floor(t/45)%24;
   const dw=190,dh=dw*fh/fw;
   ctx.save();ctx.translate(x,TANAH+8);ctx.scale(arah,1);
   ctx.imageSmoothingEnabled=false;
