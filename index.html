@@ -24,7 +24,7 @@
    image-rendering:pixelated}
   @keyframes putarhp{0%,20%{transform:rotate(0)}55%,100%{transform:rotate(90deg)}}
  }
- #layarpenuh{position:fixed;top:8px;right:8px;z-index:9;background:#2a1e3fcc;
+ #layarpenuh{display:none;position:fixed;top:8px;right:8px;z-index:9;background:#2a1e3fcc;
   color:#ffd166;border:1px solid #ffd166;border-radius:8px;padding:6px 10px;
   font:inherit;cursor:pointer}
 </style></head><body>
@@ -111,6 +111,175 @@ function pakaiKoin(x){
  return false;
 }
 let t0=performance.now(),spawnMalam=0;
+function loop(t){
+ requestAnimationFrame(loop);
+ const dt=Math.min(0.05,(t-t0)/1000);t0=t;
+ if(!selesai){
+  waktu+=dt/75;                       // satu hari 75 detik
+  if(waktu>=1){waktu=0;hari++;
+   if(warga.length<12)warga.push({x:300+Math.random()*2000,jenis:'pengembara',hp:3,cd:0});
+   pesan='Pagi hari ke-'+hari+'. Pengembara baru datang ke hutan.';}
+  const malam=waktu>=0.62;
+  // gerak raja
+  const gerak=(tombol['d']||tombol['arrowright']?1:0)-(tombol['a']||tombol['arrowleft']?1:0);
+  if(gerak){raja.arah=gerak;
+   const cepat=raja.stamina>0.25?215:120;
+   raja.x=Math.max(40,Math.min(DUNIA-40,raja.x+gerak*cepat*dt));
+   raja.stamina=Math.max(0,raja.stamina-dt*0.08);
+  }else raja.stamina=Math.min(1,raja.stamina+dt*0.15);
+  // koin jatuh
+  for(const k of koinJatuh){
+   if(k.y<TANAH-6){k.vy+=900*dt;k.y+=k.vy*dt;}
+   else if(!k.dipakai){k.dipakai=pakaiKoin(k.x);if(!k.dipakai)k.ambil=true;}
+  }
+  koinJatuh=koinJatuh.filter(k=>!k.dipakai);
+  for(const k of koinJatuh)if(k.ambil&&Math.abs(raja.x-k.x)<26){k.dipakai=true;raja.koin++;}
+  koinJatuh=koinJatuh.filter(k=>!k.dipakai);
+  // raja pendamping: mengikuti, sesekali menjatuhkan koin bantuan
+  pendamping.forEach((p,i)=>{
+   const tujuan=raja.x+(i-1)*110;
+   if(Math.abs(p.x-tujuan)>30)p.x+=Math.sign(tujuan-p.x)*150*dt;
+   p.cd-=dt;
+   if(p.cd<=0){
+    const target=warga.find(w=>w.jenis==='pengembara')||tembok.find(t=>t.hp<24);
+    if(target){
+     if(Math.abs(p.x-target.x)>36)p.x+=Math.sign(target.x-p.x)*170*dt;
+     else{p.cd=30;pakaiKoin(target.x);pesan='Raja pendamping membantu!';}
+    }else p.cd=8;
+   }
+  });
+  for(const p of peti)if(p.isi>0&&Math.abs(raja.x-p.x)<34){
+   raja.koin=Math.min(20,raja.koin+p.isi);pesan='Peti dibuka! +'+p.isi+' koin.';p.isi=0;}
+  // pekerja pulang saat senja, pembangun memperbaiki tembok
+  for(const w of warga)if(w.jenis==='pembangun'){
+   const t=tembok.filter(t=>t.hp>0&&t.hp<24)
+     .sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x))[0];
+   if(t&&Math.abs(w.x-t.x)>26)w.x+=Math.sign(t.x-w.x)*66*dt;
+   else if(t&&w.cd<=0){w.cd=2;t.hp=Math.min(24,t.hp+1);}
+   else if(Math.abs(w.x-API)>40)w.x+=Math.sign(API-w.x)*50*dt;
+  }
+  // warga
+  for(const w of warga){
+   w.cd-=dt;
+   if(w.jenis==='pengembara'){w.x+=Math.sin(t/2400+w.x)*8*dt;}
+   if(w.jenis==='warga'){ // jalan ke gubuk busur / api
+    const tujuan=GUBUK_BUSUR;
+    if(Math.abs(w.x-tujuan)>30)w.x+=Math.sign(tujuan-w.x)*55*dt;
+   }
+   if(w.jenis==='pemburu'){
+    const posJaga=API+(w.x<API?-150:150);
+    const target=malam?bayangan.filter(b=>b.hp>0)
+      .sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x))[0]
+      :kelinci.sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x))[0];
+    if(target&&Math.abs(target.x-w.x)<260){
+     if(w.cd<=0){w.cd=1.1;
+      panah.push({x:w.x,y:TANAH-42,vx:Math.sign(target.x-w.x)*330,vy:-120,target});}
+    }else if(Math.abs(w.x-posJaga)>24)w.x+=Math.sign(posJaga-w.x)*70*dt;
+   }
+  }
+  // kelinci
+  for(const k of kelinci){k.lompat+=dt*7;k.x+=k.arah*26*dt;
+   if(k.x<120||k.x>DUNIA-120)k.arah*=-1;}
+  // panah
+  for(const p of panah){
+   p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;
+   const tg=p.target;
+   if(tg&&tg.hp!==0&&Math.abs(p.x-tg.x)<18&&p.y>TANAH-64){
+    p.kena=true;
+    if(bayangan.includes(tg)){tg.hp--;if(tg.hp<=0){raja.koin=Math.min(20,raja.koin+2);pesan='Bayangan tumbang! +2 koin.';}}
+    else{tg.x=200+Math.random()*2200;raja.koin+=1;pesan='Kelinci kena! +1 koin.';}
+   }
+   if(p.y>TANAH)p.kena=true;
+  }
+  panah=panah.filter(p=>!p.kena);
+  // gelombang malam
+  if(malam){
+   spawnMalam-=dt;
+   const maks=2+hari*2;
+   if(spawnMalam<=0&&bayangan.filter(b=>b.hp>0).length<maks){
+    spawnMalam=2.6;
+    const sisi=Math.random()<0.5?60:DUNIA-60;
+    bayangan.push({x:sisi,hp:2+Math.floor(hari/2),cd:0});
+   }
+  }
+  for(const b of bayangan){
+   if(b.hp<=0)continue;
+   b.cd-=dt;
+   const arah=Math.sign(API-b.x);
+   const t=tembok.find(t=>t.hp>0&&Math.abs(t.x-b.x)<26);
+   const w=warga.find(w=>w.jenis!=='pengembara'&&Math.abs(w.x-b.x)<22);
+   if(t){if(b.cd<=0){b.cd=0.9;t.hp-=2;pesan='Tembok dipukul bayangan! HP '+Math.max(0,t.hp);}}
+   else if(w){if(b.cd<=0){b.cd=0.9;w.jenis='pengembara';pesan='Warga ketakutan, alatnya jatuh!';}}
+   else if(Math.abs(raja.x-b.x)<30){
+    if(raja.koin>0){raja.koin=Math.max(0,raja.koin-3);b.x+=arah*-160;
+     pesan='Bayangan mencuri koinmu!';}
+    else{selesai=true;pesan='👑 Mahkota jatuh... Kerajaan runtuh di hari '+hari+'. Refresh buat main lagi.';}
+   }
+   else b.x+=arah*(52+hari*3)*dt;
+  }
+  bayangan=bayangan.filter(b=>b.hp>0||malam);
+ }
+ kamera+=((raja.x-W/2)-kamera)*0.07;
+ kamera=Math.max(0,Math.min(DUNIA-W,kamera));
+ gambar(t);info();
+}
+function gambar(t){
+ const malam=waktu>=0.62,senja=!malam&&waktu>0.45;
+ // langit
+ const grad=ctx.createLinearGradient(0,0,0,H);
+ if(malam){grad.addColorStop(0,'#241b3a');grad.addColorStop(0.6,'#4b2a63');grad.addColorStop(1,'#315c66');}
+ else if(senja){grad.addColorStop(0,'#a63d2f');grad.addColorStop(0.55,'#e67e45');grad.addColorStop(1,'#f6c177');}
+ else{grad.addColorStop(0,'#62b6e8');grad.addColorStop(0.6,'#a8d8ea');grad.addColorStop(1,'#cde8d2');}
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ const sx=W*(0.12+waktu*0.76),sy=210-Math.sin(Math.min(1,waktu/0.62)*Math.PI)*150;
+ const mx=malam?W*0.82:sx,my=malam?70:sy;
+ const bloom=ctx.createRadialGradient(mx,my,4,mx,my,90);
+ bloom.addColorStop(0,malam?'rgba(232,236,255,0.85)':'rgba(255,230,160,0.9)');
+ bloom.addColorStop(1,'rgba(255,230,160,0)');
+ ctx.fillStyle=bloom;ctx.fillRect(mx-90,my-90,180,180);
+ ctx.fillStyle=malam?'#e8ecff':'#fff3c4';
+ ctx.beginPath();ctx.arc(mx,my,malam?22:30,0,7);ctx.fill();
+ // daratan
+ ctx.fillStyle=malam?'#2c2440':senja?'#7a5a43':'#a98f68';
+ ctx.fillRect(0,TANAH,W,26);
+ ctx.fillStyle=malam?'#4b2a63':senja?'#d18a45':'#d8c49a';
+ ctx.fillRect(0,TANAH,W,6);
+ // air
+ const airY=TANAH+26;
+ const gradAir=ctx.createLinearGradient(0,airY,0,H);
+ if(malam){gradAir.addColorStop(0,'#2a1e4a');gradAir.addColorStop(1,'#111522');}
+ else if(senja){gradAir.addColorStop(0,'#a63d2f');gradAir.addColorStop(1,'#5a2e2a');}
+ else{gradAir.addColorStop(0,'#35b8b2');gradAir.addColorStop(1,'#1e7a7d');}
+ ctx.fillStyle=gradAir;ctx.fillRect(0,airY,W,H-airY);
+ ctx.fillStyle=malam?'rgba(232,236,255,0.35)':senja?'rgba(242,155,74,0.55)':'rgba(255,243,196,0.5)';
+ for(let i=0;i<26;i++){
+  const y=airY+4+i*2.2,w=14+((i*37)%46);
+  ctx.fillRect(mx-w/2+Math.sin(t/300+i)*7,y,w,2);
+ }
+ ctx.fillStyle='rgba(255,255,255,0.35)';
+ for(let i=0;i<70;i++){
+  const x=((i*173+t/14)%W),y=airY+3+((i*41)%(H-airY-8));
+  ctx.fillRect(x,y,3,1.6);
+ }
+ // raja dan kuda
+ const x=raja.x-kamera,arah=raja.arah||1;
+ ctx.save();ctx.translate(x,0);ctx.scale(arah,1);
+ const langkah=Math.sin(t/90)*4;
+ ctx.fillStyle='#e8e2d4';
+ ctx.fillRect(-30,TANAH-46,60,22);
+ ctx.fillRect(18,TANAH-72,18,34);
+ ctx.fillRect(30,TANAH-78,22,14);
+ ctx.fillRect(-34,TANAH-52,8,30);
+ ctx.fillRect(-24,TANAH-26+langkah,8,26-langkah);
+ ctx.fillRect(14,TANAH-26-langkah,8,26+langkah);
+ ctx.fillStyle='#8a6a4a';ctx.fillRect(14,TANAH-76,10,30);
+ ctx.fillStyle='#5b2a86';ctx.fillRect(-9,TANAH-96,18,42);
+ ctx.fillStyle='#f2c894';ctx.fillRect(-7,TANAH-114,14,18);
+ ctx.fillStyle='#ffd166';
+ ctx.fillRect(-9,TANAH-126,18,10);
+ ctx.fillRect(-9,TANAH-134,5,8);ctx.fillRect(-2,TANAH-136,5,10);ctx.fillRect(4,TANAH-134,5,8);
+ ctx.restore();
+}
 function loop(t){
  requestAnimationFrame(loop);
  const dt=Math.min(0.05,(t-t0)/1000);t0=t;
